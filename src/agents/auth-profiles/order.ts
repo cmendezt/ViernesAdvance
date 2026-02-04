@@ -84,6 +84,10 @@ export function resolveAuthProfileOrder(params: {
       }
     }
     if (cred.type === "api_key") {
+      const keyEnv = cred.keyEnv?.trim();
+      if (keyEnv && process.env[keyEnv]?.trim()) {
+        return true;
+      }
       return Boolean(cred.key?.trim());
     }
     if (cred.type === "token") {

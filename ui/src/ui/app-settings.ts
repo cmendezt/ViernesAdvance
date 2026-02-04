@@ -20,6 +20,7 @@ import { loadLogs } from "./controllers/logs";
 import { loadNodes } from "./controllers/nodes";
 import { loadPresence } from "./controllers/presence";
 import { loadSessions } from "./controllers/sessions";
+import { loadSecretsStatus } from "./controllers/secrets";
 import { loadSkills } from "./controllers/skills";
 import {
   inferBasePathFromPathname,
@@ -187,6 +188,9 @@ export async function refreshActiveTab(host: SettingsHost) {
   }
   if (host.tab === "skills") {
     await loadSkills(host as unknown as OpenClawApp);
+  }
+  if (host.tab === "security") {
+    await loadSecretsStatus(host as unknown as OpenClawApp);
   }
   if (host.tab === "agents") {
     await loadAgents(host as unknown as OpenClawApp);

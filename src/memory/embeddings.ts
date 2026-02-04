@@ -91,9 +91,13 @@ async function createLocalEmbeddingProvider(
     if (!llama) {
       llama = await getLlama({ logLevel: LlamaLogLevel.error });
     }
+    const llamaInstance = llama;
+    if (!llamaInstance) {
+      throw new Error("node-llama-cpp failed to initialize (no llama instance)");
+    }
     if (!embeddingModel) {
       const resolved = await resolveModelFile(modelPath, modelCacheDir || undefined);
-      embeddingModel = await llama.loadModel({ modelPath: resolved });
+      embeddingModel = await llamaInstance.loadModel({ modelPath: resolved });
     }
     if (!embeddingContext) {
       embeddingContext = await embeddingModel.createEmbeddingContext();

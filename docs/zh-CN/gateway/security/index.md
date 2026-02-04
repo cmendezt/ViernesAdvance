@@ -344,22 +344,22 @@ Gateway网关通过 mDNS（端口 5353 上的 `_openclaw-gw._tcp`）广播其存
 
 **建议：**
 
-1. **最小模式**（默认，推荐用于暴露的 Gateway网关）：从 mDNS 广播中省略敏感字段：
-
-   ```json5
-   {
-     discovery: {
-       mdns: { mode: "minimal" },
-     },
-   }
-   ```
-
-2. 如果你不需要本地设备发现，**完全禁用**：
+1. **完全禁用**（默认）：不通过 mDNS 广播：
 
    ```json5
    {
      discovery: {
        mdns: { mode: "off" },
+     },
+   }
+   ```
+
+2. **最小模式**（选择加入）：从 mDNS 广播中省略敏感字段：
+
+   ```json5
+   {
+     discovery: {
+       mdns: { mode: "minimal" },
      },
    }
    ```

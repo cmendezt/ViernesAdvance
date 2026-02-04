@@ -49,6 +49,20 @@ Start with the smallest access that still works, then widen it as you gain confi
 
 If you run `--deep`, OpenClaw also attempts a best-effort live Gateway probe.
 
+## Secure-by-default toggles
+
+These hardening switches help reduce accidental exfiltration and prompt-injection blast radius:
+
+- **Outbound secret redaction (default: on)**: OpenClaw redacts common secret patterns before sending outbound messages (and mirrored transcripts). Set `OPENCLAW_OUTBOUND_REDACT_SECRETS=0` to disable (not recommended).
+- **External hook tool restrictions (default: on)**: sessions created via hooks (`sessionKey` starting with `hook:`) run with a minimal tool allowlist by default. Set `OPENCLAW_ALLOW_UNSAFE_HOOK_TOOLS=1` to allow the full toolset (not recommended).
+- **Control UI config redaction**: Gateway config RPC responses redact secret-looking config fields to `__OPENCLAW_REDACTED__` so the Control UI does not receive secret values; saving config preserves existing values when left redacted.
+
+For network exposure, also see:
+
+```bash
+openclaw network doctor
+```
+
 ## Credential storage map
 
 Use this when auditing access or deciding what to back up:
@@ -339,6 +353,11 @@ Bind mode controls where the Gateway listens:
 - `gateway.bind: "loopback"` (default): only local clients can connect.
 - Non-loopback binds (`"lan"`, `"tailnet"`, `"custom"`) expand the attack surface. Only use them with a shared token/password and a real firewall.
 
+OpenClaw refuses unsafe exposure by default:
+
+- Non-loopback binds require explicit confirmation via `--confirm-nonloopback-bind` (or `OPENCLAW_CONFIRM_NONLOOPBACK_BIND=1`).
+- `gateway.tailscale.mode: "funnel"` (public internet) is blocked unless you opt in with `--allow-public-funnel` (or `OPENCLAW_ALLOW_PUBLIC_FUNNEL=1`), and it requires `gateway.auth.mode: "password"`.
+
 Rules of thumb:
 
 - Prefer Tailscale Serve over LAN binds (Serve keeps the Gateway on loopback, and Tailscale handles access).
@@ -357,22 +376,22 @@ The Gateway broadcasts its presence via mDNS (`_openclaw-gw._tcp` on port 5353) 
 
 **Recommendations:**
 
-1. **Minimal mode** (default, recommended for exposed gateways): omit sensitive fields from mDNS broadcasts:
-
-   ```json5
-   {
-     discovery: {
-       mdns: { mode: "minimal" },
-     },
-   }
-   ```
-
-2. **Disable entirely** if you don't need local device discovery:
+1. **Disable entirely** (default): do not broadcast via mDNS:
 
    ```json5
    {
      discovery: {
        mdns: { mode: "off" },
+     },
+   }
+   ```
+
+2. **Minimal mode** (opt-in): omit sensitive fields from mDNS broadcasts:
+
+   ```json5
+   {
+     discovery: {
+       mdns: { mode: "minimal" },
      },
    }
    ```

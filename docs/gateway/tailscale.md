@@ -89,12 +89,13 @@ Prefer `OPENCLAW_GATEWAY_PASSWORD` over committing a password to disk.
 
 ```bash
 openclaw gateway --tailscale serve
-openclaw gateway --tailscale funnel --auth password
+openclaw gateway --tailscale funnel --auth password --allow-public-funnel
 ```
 
 ## Notes
 
 - Tailscale Serve/Funnel requires the `tailscale` CLI to be installed and logged in.
+- `tailscale.mode: "funnel"` is blocked by default; opt in with `--allow-public-funnel` or `OPENCLAW_ALLOW_PUBLIC_FUNNEL=1`.
 - `tailscale.mode: "funnel"` refuses to start unless auth mode is `password` to avoid public exposure.
 - Set `gateway.tailscale.resetOnExit` if you want OpenClaw to undo `tailscale serve`
   or `tailscale funnel` configuration on shutdown.

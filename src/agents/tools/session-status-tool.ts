@@ -53,17 +53,6 @@ const SessionStatusToolSchema = Type.Object({
   model: Type.Optional(Type.String()),
 });
 
-function formatApiKeySnippet(apiKey: string): string {
-  const compact = apiKey.replace(/\s+/g, "");
-  if (!compact) {
-    return "unknown";
-  }
-  const edge = compact.length >= 12 ? 6 : 4;
-  const head = compact.slice(0, edge);
-  const tail = compact.slice(-edge);
-  return `${head}…${tail}`;
-}
-
 function resolveModelAuthLabel(params: {
   provider?: string;
   cfg: OpenClawConfig;
@@ -102,9 +91,30 @@ function resolveModelAuthLabel(params: {
       return `oauth${label ? ` (${label})` : ""}`;
     }
     if (profile.type === "token") {
-      return `token ${formatApiKeySnippet(profile.token)}${label ? ` (${label})` : ""}`;
+      const token = profile.token?.trim();
+      if (!token) {
+        return `token (missing)${label ? ` (${label})` : ""}`;
+      }
+      if (
+        typeof profile.expires === "number" &&
+        Number.isFinite(profile.expires) &&
+        profile.expires > 0 &&
+        Date.now() >= profile.expires
+      ) {
+        return `token (expired)${label ? ` (${label})` : ""}`;
+      }
+      return `token (configured)${label ? ` (${label})` : ""}`;
     }
-    return `api-key ${formatApiKeySnippet(profile.key)}${label ? ` (${label})` : ""}`;
+    const envName = profile.keyEnv?.trim();
+    if (envName) {
+      const missing = !process.env[envName]?.trim();
+      return `api-key env:${envName}${missing ? " (missing)" : ""}${label ? ` (${label})` : ""}`;
+    }
+    const key = profile.key?.trim();
+    if (key) {
+      return `api-key (stored)${label ? ` (${label})` : ""}`;
+    }
+    return `api-key (missing)${label ? ` (${label})` : ""}`;
   }
 
   const envKey = resolveEnvApiKey(providerKey);
@@ -112,12 +122,12 @@ function resolveModelAuthLabel(params: {
     if (envKey.source.includes("OAUTH_TOKEN")) {
       return `oauth (${envKey.source})`;
     }
-    return `api-key ${formatApiKeySnippet(envKey.apiKey)} (${envKey.source})`;
+    return `api-key (${envKey.source})`;
   }
 
   const customKey = getCustomProviderApiKey(params.cfg, providerKey);
   if (customKey) {
-    return `api-key ${formatApiKeySnippet(customKey)} (models.json)`;
+    return "api-key (models.json)";
   }
 
   return "unknown";

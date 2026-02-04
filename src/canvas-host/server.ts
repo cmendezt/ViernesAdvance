@@ -218,6 +218,20 @@ function normalizeBasePath(rawPath: string | undefined) {
   return normalized.replace(/\/+$/, "");
 }
 
+function isLoopbackHost(host: string): boolean {
+  const normalized = host.trim().toLowerCase();
+  if (!normalized) {
+    return false;
+  }
+  if (normalized === "localhost" || normalized === "127.0.0.1" || normalized === "::1") {
+    return true;
+  }
+  if (normalized.startsWith("127.")) {
+    return true;
+  }
+  return false;
+}
+
 async function prepareCanvasRoot(rootDir: string) {
   await ensureDir(rootDir);
   const rootReal = await fs.realpath(rootDir);
@@ -449,7 +463,15 @@ export async function startCanvasHost(opts: CanvasHostServerOpts): Promise<Canva
     }));
   const ownsHandler = opts.ownsHandler ?? opts.handler === undefined;
 
-  const bindHost = opts.listenHost?.trim() || "0.0.0.0";
+  const bindHost = opts.listenHost?.trim() || "127.0.0.1";
+  if (opts.allowInTests !== true) {
+    const confirmNonLoopbackBind = process.env.OPENCLAW_CONFIRM_NONLOOPBACK_BIND === "1";
+    if (!isLoopbackHost(bindHost) && !confirmNonLoopbackBind) {
+      throw new Error(
+        `refusing to bind canvas host to ${bindHost} without explicit confirmation (set OPENCLAW_CONFIRM_NONLOOPBACK_BIND=1)`,
+      );
+    }
+  }
   const server: Server = http.createServer((req, res) => {
     if (String(req.headers.upgrade ?? "").toLowerCase() === "websocket") {
       return;

@@ -118,11 +118,11 @@ export function isLocalGatewayAddress(ip: string | undefined): boolean {
  * Resolves gateway bind host with fallback strategy.
  *
  * Modes:
- * - loopback: 127.0.0.1 (rarely fails, but handled gracefully)
+ * - loopback: 127.0.0.1 (fallback: ::1)
  * - lan: always 0.0.0.0 (no fallback)
  * - tailnet: Tailnet IPv4 if available, else loopback
- * - auto: Loopback if available, else 0.0.0.0
- * - custom: User-specified IP, fallback to 0.0.0.0 if unavailable
+ * - auto: Loopback if available (no LAN fallback)
+ * - custom: User-specified IP (no LAN fallback)
  *
  * @returns The bind address to use (never null)
  */
@@ -133,11 +133,14 @@ export async function resolveGatewayBindHost(
   const mode = bind ?? "loopback";
 
   if (mode === "loopback") {
-    // 127.0.0.1 rarely fails, but handle gracefully
+    // 127.0.0.1 rarely fails, but in secure mode we refuse to fall back to 0.0.0.0.
     if (await canBindToHost("127.0.0.1")) {
       return "127.0.0.1";
     }
-    return "0.0.0.0"; // extreme fallback
+    if (await canBindToHost("::1")) {
+      return "::1";
+    }
+    throw new Error("gateway bind=loopback failed: unable to bind to 127.0.0.1 or ::1");
   }
 
   if (mode === "tailnet") {
@@ -148,7 +151,10 @@ export async function resolveGatewayBindHost(
     if (await canBindToHost("127.0.0.1")) {
       return "127.0.0.1";
     }
-    return "0.0.0.0";
+    if (await canBindToHost("::1")) {
+      return "::1";
+    }
+    throw new Error("gateway bind=tailnet failed: unable to bind to tailnet IPv4 or loopback");
   }
 
   if (mode === "lan") {
@@ -158,24 +164,28 @@ export async function resolveGatewayBindHost(
   if (mode === "custom") {
     const host = customHost?.trim();
     if (!host) {
-      return "0.0.0.0";
-    } // invalid config → fall back to all
+      throw new Error("gateway bind=custom requires gateway.customBindHost (an IP address)");
+    }
 
-    if (isValidIPv4(host) && (await canBindToHost(host))) {
+    if (net.isIP(host) !== 0 && (await canBindToHost(host))) {
       return host;
     }
-    // Custom IP failed → fall back to LAN
-    return "0.0.0.0";
+    throw new Error(`gateway bind=custom failed: cannot bind to ${host}`);
   }
 
   if (mode === "auto") {
     if (await canBindToHost("127.0.0.1")) {
       return "127.0.0.1";
     }
-    return "0.0.0.0";
+    if (await canBindToHost("::1")) {
+      return "::1";
+    }
+    throw new Error(
+      "gateway bind=auto failed: unable to bind to loopback (refusing to fall back to 0.0.0.0)",
+    );
   }
 
-  return "0.0.0.0";
+  throw new Error(`gateway bind mode not implemented: ${mode satisfies never}`);
 }
 
 /**
@@ -212,23 +222,6 @@ export async function resolveGatewayListenHosts(
     return [bindHost, "::1"];
   }
   return [bindHost];
-}
-
-/**
- * Validate if a string is a valid IPv4 address.
- *
- * @param host - The string to validate
- * @returns True if valid IPv4 format
- */
-function isValidIPv4(host: string): boolean {
-  const parts = host.split(".");
-  if (parts.length !== 4) {
-    return false;
-  }
-  return parts.every((part) => {
-    const n = parseInt(part, 10);
-    return !Number.isNaN(n) && n >= 0 && n <= 255 && part === String(n);
-  });
 }
 
 export function isLoopbackHost(host: string): boolean {

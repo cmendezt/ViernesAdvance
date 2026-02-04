@@ -21,6 +21,7 @@ import {
   appendAssistantMessageToSessionTranscript,
   resolveMirroredTranscriptText,
 } from "../../config/sessions.js";
+import { getDefaultRedactPatterns, redactSensitiveText } from "../../logging/redact.js";
 import { markdownToSignalTextChunks, type SignalTextStyleRange } from "../../signal/format.js";
 import { sendMessageSignal } from "../../signal/send.js";
 import { normalizeReplyPayloadsForDelivery } from "./payloads.js";
@@ -203,6 +204,12 @@ export async function deliverOutboundPayloads(params: {
   const abortSignal = params.abortSignal;
   const sendSignal = params.deps?.sendSignal ?? sendMessageSignal;
   const results: OutboundDeliveryResult[] = [];
+  const shouldRedactOutbound = process.env.OPENCLAW_OUTBOUND_REDACT_SECRETS !== "0";
+  const redactPatterns = shouldRedactOutbound ? getDefaultRedactPatterns() : [];
+  const redactOutboundText = (text: string) =>
+    shouldRedactOutbound
+      ? redactSensitiveText(text, { mode: "tools", patterns: redactPatterns })
+      : text;
   const handler = await createChannelHandler({
     cfg,
     channel,
@@ -319,8 +326,9 @@ export async function deliverOutboundPayloads(params: {
   };
   const normalizedPayloads = normalizeReplyPayloadsForDelivery(payloads);
   for (const payload of normalizedPayloads) {
+    const safeText = payload.text ? redactOutboundText(payload.text) : payload.text;
     const payloadSummary: NormalizedOutboundPayload = {
-      text: payload.text ?? "",
+      text: safeText ?? "",
       mediaUrls: payload.mediaUrls ?? (payload.mediaUrl ? [payload.mediaUrl] : []),
       channelData: payload.channelData,
     };
@@ -328,7 +336,7 @@ export async function deliverOutboundPayloads(params: {
       throwIfAborted(abortSignal);
       params.onPayload?.(payloadSummary);
       if (handler.sendPayload && payload.channelData) {
-        results.push(await handler.sendPayload(payload));
+        results.push(await handler.sendPayload({ ...payload, text: safeText }));
         continue;
       }
       if (payloadSummary.mediaUrls.length === 0) {
@@ -367,7 +375,7 @@ export async function deliverOutboundPayloads(params: {
       await appendAssistantMessageToSessionTranscript({
         agentId: params.mirror.agentId,
         sessionKey: params.mirror.sessionKey,
-        text: mirrorText,
+        text: redactOutboundText(mirrorText),
       });
     }
   }

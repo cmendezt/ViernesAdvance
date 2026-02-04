@@ -169,6 +169,7 @@ upsert_env "$ENV_FILE" \
   OPENCLAW_EXTRA_MOUNTS \
   OPENCLAW_HOME_VOLUME \
   OPENCLAW_DOCKER_APT_PACKAGES
+chmod 600 "$ENV_FILE" 2>/dev/null || true
 
 echo "==> Building Docker image: $IMAGE_NAME"
 docker build \
@@ -182,7 +183,7 @@ echo "==> Onboarding (interactive)"
 echo "When prompted:"
 echo "  - Gateway bind: lan"
 echo "  - Gateway auth: token"
-echo "  - Gateway token: $OPENCLAW_GATEWAY_TOKEN"
+echo "  - Gateway token: (stored in ${ENV_FILE} as OPENCLAW_GATEWAY_TOKEN)"
 echo "  - Tailscale exposure: Off"
 echo "  - Install Gateway daemon: No"
 echo ""

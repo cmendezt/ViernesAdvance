@@ -15,17 +15,6 @@ import { shortenHomePath } from "../../utils.js";
 
 export type ModelAuthDetailMode = "compact" | "verbose";
 
-const maskApiKey = (value: string): string => {
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return "missing";
-  }
-  if (trimmed.length <= 16) {
-    return trimmed;
-  }
-  return `${trimmed.slice(0, 8)}...${trimmed.slice(-8)}`;
-};
-
 export const resolveAuthLabel = async (
   provider: string,
   cfg: OpenClawConfig,
@@ -92,8 +81,17 @@ export const resolveAuthLabel = async (
       }
 
       if (profile.type === "api_key") {
+        const envVar = profile.keyEnv?.trim();
+        if (envVar) {
+          const configured = Boolean(process.env[envVar]?.trim());
+          return {
+            label: `${profileId} api-key ${configured ? "configured" : "missing"} (env:${envVar})${more}`,
+            source: "",
+          };
+        }
+        const configured = Boolean(profile.key?.trim());
         return {
-          label: `${profileId} api-key ${maskApiKey(profile.key)}${more}`,
+          label: `${profileId} api-key ${configured ? "configured" : "missing"} (stored)${more}`,
           source: "",
         };
       }
@@ -106,8 +104,9 @@ export const resolveAuthLabel = async (
               ? " expired"
               : ` exp ${formatUntil(profile.expires)}`
             : "";
+        const configured = Boolean(profile.token?.trim());
         return {
-          label: `${profileId} token ${maskApiKey(profile.token)}${exp}${more}`,
+          label: `${profileId} token ${configured ? "configured" : "missing"}${exp}${more}`,
           source: "",
         };
       }
@@ -153,8 +152,11 @@ export const resolveAuthLabel = async (
         return `${profileId}=missing${suffix}`;
       }
       if (profile.type === "api_key") {
+        const envVar = profile.keyEnv?.trim();
+        const configured = Boolean(envVar ? process.env[envVar]?.trim() : profile.key?.trim());
         const suffix = flags.length > 0 ? ` (${flags.join(", ")})` : "";
-        return `${profileId}=${maskApiKey(profile.key)}${suffix}`;
+        const origin = envVar ? `env:${envVar}` : "stored";
+        return `${profileId}=${configured ? `api-key:${origin}` : `api-key:missing`}${suffix}`;
       }
       if (profile.type === "token") {
         if (
@@ -165,7 +167,8 @@ export const resolveAuthLabel = async (
           flags.push(profile.expires <= now ? "expired" : `exp ${formatUntil(profile.expires)}`);
         }
         const suffix = flags.length > 0 ? ` (${flags.join(", ")})` : "";
-        return `${profileId}=token:${maskApiKey(profile.token)}${suffix}`;
+        const configured = Boolean(profile.token?.trim());
+        return `${profileId}=${configured ? "token" : "token:missing"}${suffix}`;
       }
       const display = resolveAuthProfileDisplayLabel({
         cfg,
@@ -200,13 +203,13 @@ export const resolveAuthLabel = async (
     const isOAuthEnv =
       envKey.source.includes("ANTHROPIC_OAUTH_TOKEN") ||
       envKey.source.toLowerCase().includes("oauth");
-    const label = isOAuthEnv ? "OAuth (env)" : maskApiKey(envKey.apiKey);
+    const label = isOAuthEnv ? "OAuth (env)" : "API key (env)";
     return { label, source: mode === "verbose" ? envKey.source : "" };
   }
   const customKey = getCustomProviderApiKey(cfg, provider);
   if (customKey) {
     return {
-      label: maskApiKey(customKey),
+      label: "API key (models.json)",
       source: mode === "verbose" ? `models.json: ${formatPath(modelsPath)}` : "",
     };
   }

@@ -33,6 +33,8 @@ export async function resolveGatewayRuntimeConfig(params: {
   port: number;
   bind?: GatewayBindMode;
   host?: string;
+  confirmNonLoopbackBind?: boolean;
+  allowPublicFunnel?: boolean;
   controlUiEnabled?: boolean;
   openAiChatCompletionsEnabled?: boolean;
   openResponsesEnabled?: boolean;
@@ -80,6 +82,16 @@ export async function resolveGatewayRuntimeConfig(params: {
     process.env.OPENCLAW_SKIP_CANVAS_HOST !== "1" && params.cfg.canvasHost?.enabled !== false;
 
   assertGatewayAuthConfigured(resolvedAuth);
+  const confirmNonLoopbackBind =
+    params.confirmNonLoopbackBind === true || process.env.OPENCLAW_CONFIRM_NONLOOPBACK_BIND === "1";
+  const allowPublicFunnel =
+    params.allowPublicFunnel === true || process.env.OPENCLAW_ALLOW_PUBLIC_FUNNEL === "1";
+
+  if (tailscaleMode === "funnel" && !allowPublicFunnel) {
+    throw new Error(
+      "tailscale funnel is blocked by default (public exposure). Re-run with --allow-public-funnel or set OPENCLAW_ALLOW_PUBLIC_FUNNEL=1",
+    );
+  }
   if (tailscaleMode === "funnel" && authMode !== "password") {
     throw new Error(
       "tailscale funnel requires gateway auth mode=password (set gateway.auth.password or OPENCLAW_GATEWAY_PASSWORD)",
@@ -87,6 +99,11 @@ export async function resolveGatewayRuntimeConfig(params: {
   }
   if (tailscaleMode !== "off" && !isLoopbackHost(bindHost)) {
     throw new Error("tailscale serve/funnel requires gateway bind=loopback (127.0.0.1)");
+  }
+  if (!isLoopbackHost(bindHost) && !confirmNonLoopbackBind) {
+    throw new Error(
+      `refusing to bind gateway to ${bindHost}:${params.port} without explicit confirmation (re-run with --confirm-nonloopback-bind or set OPENCLAW_CONFIRM_NONLOOPBACK_BIND=1)`,
+    );
   }
   if (!isLoopbackHost(bindHost) && !hasSharedSecret) {
     throw new Error(

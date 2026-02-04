@@ -34,6 +34,7 @@ type ConfigSummary = {
 type GatewayStatusSummary = {
   bindMode: GatewayBindMode;
   bindHost: string;
+  bindHostResolveError?: string;
   customBindHost?: string;
   port: number;
   portSource: "service args" | "env/config";
@@ -177,18 +178,29 @@ export async function gatherDaemonStatus(
     | "custom"
     | "tailnet";
   const customBindHost = daemonCfg.gateway?.customBindHost;
-  const bindHost = await resolveGatewayBindHost(bindMode, customBindHost);
+  let bindHost = "unresolved";
+  let bindHostResolveError: string | undefined;
+  try {
+    bindHost = await resolveGatewayBindHost(bindMode, customBindHost);
+  } catch (err) {
+    bindHostResolveError = String(err);
+  }
   const tailnetIPv4 = pickPrimaryTailnetIPv4();
-  const probeHost = pickProbeHostForBind(bindMode, tailnetIPv4, customBindHost);
+  const probeHost = bindHostResolveError
+    ? "127.0.0.1"
+    : pickProbeHostForBind(bindMode, tailnetIPv4, customBindHost);
   const probeUrlOverride =
     typeof opts.rpc.url === "string" && opts.rpc.url.trim().length > 0 ? opts.rpc.url.trim() : null;
   const probeUrl = probeUrlOverride ?? `ws://${probeHost}:${daemonPort}`;
-  const probeNote =
-    !probeUrlOverride && bindMode === "lan"
-      ? "Local probe uses loopback (127.0.0.1). bind=lan listens on 0.0.0.0 (all interfaces); use a LAN IP for remote clients."
-      : !probeUrlOverride && bindMode === "loopback"
-        ? "Loopback-only gateway; only local clients can connect."
-        : undefined;
+  const probeNote = !probeUrlOverride
+    ? bindHostResolveError
+      ? `Gateway bind host could not be resolved (${bindHostResolveError}); local probe defaults to loopback (127.0.0.1).`
+      : bindMode === "lan"
+        ? "Local probe uses loopback (127.0.0.1). bind=lan listens on 0.0.0.0 (all interfaces); use a LAN IP for remote clients."
+        : bindMode === "loopback"
+          ? "Loopback-only gateway; only local clients can connect."
+          : undefined
+    : undefined;
 
   const cliPort = resolveGatewayPort(cliCfg, process.env);
   const [portDiagnostics, portCliDiagnostics] = await Promise.all([
@@ -260,6 +272,7 @@ export async function gatherDaemonStatus(
     gateway: {
       bindMode,
       bindHost,
+      ...(bindHostResolveError ? { bindHostResolveError } : {}),
       customBindHost,
       port: daemonPort,
       portSource,

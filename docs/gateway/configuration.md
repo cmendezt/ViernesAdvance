@@ -2977,7 +2977,7 @@ Notes:
 - `gateway.port` controls the single multiplexed port used for WebSocket + HTTP (control UI, hooks, A2UI).
 - OpenAI Chat Completions endpoint: **disabled by default**; enable with `gateway.http.endpoints.chatCompletions.enabled: true`.
 - Precedence: `--port` > `OPENCLAW_GATEWAY_PORT` > `gateway.port` > default `18789`.
-- Gateway auth is required by default (token/password or Tailscale Serve identity). Non-loopback binds require a shared token/password.
+- Gateway auth is required by default (token/password or Tailscale Serve identity). Non-loopback binds require a shared token/password and explicit confirmation (`--confirm-nonloopback-bind` or `OPENCLAW_CONFIRM_NONLOOPBACK_BIND=1`).
 - The onboarding wizard generates a gateway token by default (even on loopback).
 - `gateway.remote.token` is **only** for remote CLI calls; it does not enable local gateway auth. `gateway.token` is ignored.
 
@@ -2995,7 +2995,7 @@ Auth and Tailscale:
   a token/password; set `false` to require explicit credentials. Defaults to
   `true` when `tailscale.mode = "serve"` and auth mode is not `password`.
 - `gateway.tailscale.mode: "serve"` uses Tailscale Serve (tailnet only, loopback bind).
-- `gateway.tailscale.mode: "funnel"` exposes the dashboard publicly; requires auth.
+- `gateway.tailscale.mode: "funnel"` exposes the dashboard publicly; blocked unless you opt in with `--allow-public-funnel` or `OPENCLAW_ALLOW_PUBLIC_FUNNEL=1`, and it requires auth mode `password`.
 - `gateway.tailscale.resetOnExit` resets Serve/Funnel config on shutdown.
 
 Remote client defaults (CLI):
@@ -3311,14 +3311,14 @@ Auto-generated certs require `openssl` on PATH; if generation fails, the bridge 
 
 Controls LAN mDNS discovery broadcasts (`_openclaw-gw._tcp`).
 
-- `minimal` (default): omit `cliPath` + `sshPort` from TXT records
+- `off` (default): disable mDNS broadcasts entirely
+- `minimal`: omit `cliPath` + `sshPort` from TXT records
 - `full`: include `cliPath` + `sshPort` in TXT records
-- `off`: disable mDNS broadcasts entirely
 - Hostname: defaults to `openclaw` (advertises `openclaw.local`). Override with `OPENCLAW_MDNS_HOSTNAME`.
 
 ```json5
 {
-  discovery: { mdns: { mode: "minimal" } },
+  discovery: { mdns: { mode: "off" } },
 }
 ```
 

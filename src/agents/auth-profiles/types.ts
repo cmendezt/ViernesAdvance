@@ -4,7 +4,10 @@ import type { OpenClawConfig } from "../../config/config.js";
 export type ApiKeyCredential = {
   type: "api_key";
   provider: string;
-  key: string;
+  /** Legacy: plain API key stored on disk (avoid; prefer keyEnv). */
+  key?: string;
+  /** Recommended: environment variable name containing the API key. */
+  keyEnv?: string;
   email?: string;
 };
 

@@ -12,6 +12,7 @@ import type { SandboxContext } from "./sandbox.js";
 import { logWarn } from "../logger.js";
 import { getPluginToolMeta } from "../plugins/tools.js";
 import { isSubagentSessionKey } from "../routing/session-key.js";
+import { isExternalHookSession } from "../security/external-content.js";
 import { resolveGatewayMessageChannel } from "../utils/message-channel.js";
 import { createApplyPatchTool } from "./apply-patch.js";
 import {
@@ -210,6 +211,14 @@ export function createOpenClawCodingTools(options?: {
     isSubagentSessionKey(options?.sessionKey) && options?.sessionKey
       ? resolveSubagentToolPolicy(options.config)
       : undefined;
+  const isExternalHook = Boolean(options?.sessionKey && isExternalHookSession(options.sessionKey));
+  const allowUnsafeHookTools = process.env.OPENCLAW_ALLOW_UNSAFE_HOOK_TOOLS === "1";
+  const externalHookPolicy =
+    isExternalHook && !allowUnsafeHookTools
+      ? ({
+          allow: ["group:web", "session_status"],
+        } satisfies { allow: string[] })
+      : undefined;
   const allowBackground = isToolAllowedByPolicies("process", [
     profilePolicyWithAlsoAllow,
     providerProfilePolicyWithAlsoAllow,
@@ -220,6 +229,7 @@ export function createOpenClawCodingTools(options?: {
     groupPolicy,
     sandbox?.tools,
     subagentPolicy,
+    externalHookPolicy,
   ]);
   const execConfig = resolveExecConfig(options?.config);
   const sandboxRoot = sandbox?.workspaceDir;
@@ -391,6 +401,7 @@ export function createOpenClawCodingTools(options?: {
     agentId ? `agents.${agentId}.tools.byProvider.allow` : "agent tools.byProvider.allow",
   );
   const groupPolicyExpanded = resolvePolicy(groupPolicy, "group tools.allow");
+  const externalHookPolicyExpanded = resolvePolicy(externalHookPolicy, "external hook tools.allow");
   const sandboxPolicyExpanded = expandPolicyWithPluginGroups(sandbox?.tools, pluginGroups);
   const subagentPolicyExpanded = expandPolicyWithPluginGroups(subagentPolicy, pluginGroups);
 
@@ -415,9 +426,12 @@ export function createOpenClawCodingTools(options?: {
   const groupFiltered = groupPolicyExpanded
     ? filterToolsByPolicy(agentProviderFiltered, groupPolicyExpanded)
     : agentProviderFiltered;
-  const sandboxed = sandboxPolicyExpanded
-    ? filterToolsByPolicy(groupFiltered, sandboxPolicyExpanded)
+  const externalHookFiltered = externalHookPolicyExpanded
+    ? filterToolsByPolicy(groupFiltered, externalHookPolicyExpanded)
     : groupFiltered;
+  const sandboxed = sandboxPolicyExpanded
+    ? filterToolsByPolicy(externalHookFiltered, sandboxPolicyExpanded)
+    : externalHookFiltered;
   const subagentFiltered = subagentPolicyExpanded
     ? filterToolsByPolicy(sandboxed, subagentPolicyExpanded)
     : sandboxed;

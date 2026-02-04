@@ -42,6 +42,7 @@ This page describes the current CLI behavior. If commands change, update this do
 - [`browser`](/cli/browser)
 - [`cron`](/cli/cron)
 - [`dns`](/cli/dns)
+- [`network`](/cli/network)
 - [`docs`](/cli/docs)
 - [`hooks`](/cli/hooks)
 - [`webhooks`](/cli/webhooks)
@@ -49,6 +50,7 @@ This page describes the current CLI behavior. If commands change, update this do
 - [`plugins`](/cli/plugins) (plugin commands)
 - [`channels`](/cli/channels)
 - [`security`](/cli/security)
+- [`secrets`](/cli/secrets)
 - [`skills`](/cli/skills)
 - [`voicecall`](/cli/voicecall) (plugin; if installed)
 
@@ -97,6 +99,9 @@ openclaw [--dev] [--profile <name>] <command>
   doctor
   security
     audit
+  secrets
+    doctor
+    migrate-auth-profiles
   reset
   uninstall
   update
@@ -175,6 +180,8 @@ openclaw [--dev] [--profile <name>] <command>
     disable
     runs
     run
+  network
+    doctor
   nodes
   devices
   node

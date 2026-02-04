@@ -25,6 +25,7 @@ import type {
   ChannelsStatusSnapshot,
   SessionsListResult,
   SkillStatusReport,
+  SecretsStatusSnapshot,
   StatusSummary,
   NostrProfile,
 } from "./types";
@@ -242,6 +243,10 @@ export class OpenClawApp extends LitElement {
   @state() skillEdits: Record<string, string> = {};
   @state() skillsBusyKey: string | null = null;
   @state() skillMessages: Record<string, SkillMessage> = {};
+
+  @state() secretsLoading = false;
+  @state() secretsStatus: SecretsStatusSnapshot | null = null;
+  @state() secretsError: string | null = null;
 
   @state() debugLoading = false;
   @state() debugStatus: StatusSummary | null = null;

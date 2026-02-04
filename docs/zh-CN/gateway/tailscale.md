@@ -86,12 +86,13 @@ OpenClaw 可以为 Gateway网关仪表盘和 WebSocket 端口自动配置 Tailsc
 
 ```bash
 openclaw gateway --tailscale serve
-openclaw gateway --tailscale funnel --auth password
+openclaw gateway --tailscale funnel --auth password --allow-public-funnel
 ```
 
 ## 注意事项
 
 - Tailscale Serve/Funnel 要求已安装 `tailscale` CLI 并已登录。
+- `tailscale.mode: "funnel"` 默认被阻止；使用 `--allow-public-funnel` 或设置 `OPENCLAW_ALLOW_PUBLIC_FUNNEL=1` 进行选择加入。
 - `tailscale.mode: "funnel"` 在认证模式不是 `password` 时将拒绝启动，以避免公网暴露。
 - 如果你希望 OpenClaw 在关闭时撤销 `tailscale serve` 或 `tailscale funnel` 配置，请设置 `gateway.tailscale.resetOnExit`。
 - `gateway.bind: "tailnet"` 是直接绑定 Tailnet（无 HTTPS，无 Serve/Funnel）。

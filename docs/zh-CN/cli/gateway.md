@@ -41,7 +41,7 @@ openclaw gateway run
 注意事项：
 
 - 默认情况下，除非在 `~/.openclaw/openclaw.json` 中设置了 `gateway.mode=local`，否则 Gateway网关会拒绝启动。使用 `--allow-unconfigured` 进行临时/开发运行。
-- 在没有认证的情况下绑定到 local loopback 以外的地址会被阻止（安全防护措施）。
+- 绑定到 local loopback 以外的地址需要认证并显式确认（安全防护措施）。
 - 授权后 `SIGUSR1` 会触发进程内重启（需启用 `commands.restart` 或使用 Gateway网关工具/配置应用/更新）。
 - `SIGINT`/`SIGTERM` 处理程序会停止 Gateway网关进程，但不会恢复任何自定义终端状态。如果你使用 TUI 或原始模式输入包装 CLI，请在退出前恢复终端。
 
@@ -49,10 +49,12 @@ openclaw gateway run
 
 - `--port <port>`：WebSocket 端口（默认来自配置/环境变量；通常为 `18789`）。
 - `--bind <loopback|lan|tailnet|auto|custom>`：监听器绑定模式。
+- `--confirm-nonloopback-bind`：允许非 loopback 绑定（或设置 `OPENCLAW_CONFIRM_NONLOOPBACK_BIND=1`）。
 - `--auth <token|password>`：认证模式覆盖。
 - `--token <token>`：令牌覆盖（同时为进程设置 `OPENCLAW_GATEWAY_TOKEN`）。
 - `--password <password>`：密码覆盖（同时为进程设置 `OPENCLAW_GATEWAY_PASSWORD`）。
 - `--tailscale <off|serve|funnel>`：通过 Tailscale 暴露 Gateway网关。
+- `--allow-public-funnel`：允许 `--tailscale funnel`（或设置 `OPENCLAW_ALLOW_PUBLIC_FUNNEL=1`）。
 - `--tailscale-reset-on-exit`：关闭时重置 Tailscale serve/funnel 配置。
 - `--allow-unconfigured`：允许在配置中没有 `gateway.mode=local` 的情况下启动 Gateway网关。
 - `--dev`：如果缺失则创建开发配置和工作区（跳过 BOOTSTRAP.md）。
@@ -171,7 +173,7 @@ openclaw gateway uninstall
 - 组播 DNS-SD：`local.`
 - 单播 DNS-SD（广域 Bonjour）：选择一个域名（例如：`openclaw.internal.`）并设置分离 DNS + DNS 服务器；参见 [/gateway/bonjour](/gateway/bonjour)
 
-只有启用了 Bonjour 发现（默认启用）的 Gateway网关才会广播信标。
+只有启用了 Bonjour 发现（默认禁用）的 Gateway网关才会广播信标。
 
 广域发现记录包含（TXT）：
 

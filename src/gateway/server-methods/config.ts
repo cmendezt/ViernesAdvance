@@ -12,6 +12,7 @@ import {
 } from "../../config/config.js";
 import { applyLegacyMigrations } from "../../config/legacy.js";
 import { applyMergePatch } from "../../config/merge-patch.js";
+import { redactConfigSecrets, restoreRedactedConfigSecrets } from "../../config/redact.js";
 import { buildConfigSchema } from "../../config/schema.js";
 import {
   formatDoctorNonInteractiveHint,
@@ -100,7 +101,22 @@ export const configHandlers: GatewayRequestHandlers = {
       return;
     }
     const snapshot = await readConfigFileSnapshot();
-    respond(true, snapshot, undefined);
+    const redactedConfig = redactConfigSecrets(snapshot.config);
+    const redactedParsed = redactConfigSecrets(snapshot.parsed);
+    const redactedRaw =
+      redactedConfig && typeof redactedConfig === "object"
+        ? `${JSON.stringify(redactedConfig, null, 2).trimEnd()}\n`
+        : snapshot.raw;
+    respond(
+      true,
+      {
+        ...snapshot,
+        raw: redactedRaw,
+        parsed: redactedParsed,
+        config: redactedConfig,
+      },
+      undefined,
+    );
   },
   "config.schema": ({ params, respond }) => {
     if (!validateConfigSchemaParams(params)) {
@@ -185,13 +201,20 @@ export const configHandlers: GatewayRequestHandlers = {
       );
       return;
     }
-    await writeConfigFile(validated.config);
+    const baseParsed = snapshot.raw
+      ? parseConfigJson5(snapshot.raw)
+      : { ok: true as const, parsed: {} };
+    const restored = restoreRedactedConfigSecrets(
+      validated.config,
+      baseParsed.ok ? baseParsed.parsed : {},
+    );
+    await writeConfigFile(restored as Record<string, unknown>);
     respond(
       true,
       {
         ok: true,
         path: CONFIG_PATH,
-        config: validated.config,
+        config: redactConfigSecrets(restored),
       },
       undefined,
     );
@@ -249,7 +272,8 @@ export const configHandlers: GatewayRequestHandlers = {
       );
       return;
     }
-    const merged = applyMergePatch(snapshot.config, parsedRes.parsed);
+    const baseForMerge = redactConfigSecrets(snapshot.config);
+    const merged = applyMergePatch(baseForMerge as Record<string, unknown>, parsedRes.parsed);
     const migrated = applyLegacyMigrations(merged);
     const resolved = migrated.next ?? merged;
     const validated = validateConfigObjectWithPlugins(resolved);
@@ -263,7 +287,14 @@ export const configHandlers: GatewayRequestHandlers = {
       );
       return;
     }
-    await writeConfigFile(validated.config);
+    const baseParsed = snapshot.raw
+      ? parseConfigJson5(snapshot.raw)
+      : { ok: true as const, parsed: {} };
+    const restored = restoreRedactedConfigSecrets(
+      validated.config,
+      baseParsed.ok ? baseParsed.parsed : {},
+    );
+    await writeConfigFile(restored as Record<string, unknown>);
 
     const sessionKey =
       typeof (params as { sessionKey?: unknown }).sessionKey === "string"
@@ -306,7 +337,7 @@ export const configHandlers: GatewayRequestHandlers = {
       {
         ok: true,
         path: CONFIG_PATH,
-        config: validated.config,
+        config: redactConfigSecrets(restored),
         restart,
         sentinel: {
           path: sentinelPath,
@@ -360,7 +391,14 @@ export const configHandlers: GatewayRequestHandlers = {
       );
       return;
     }
-    await writeConfigFile(validated.config);
+    const baseParsed = snapshot.raw
+      ? parseConfigJson5(snapshot.raw)
+      : { ok: true as const, parsed: {} };
+    const restored = restoreRedactedConfigSecrets(
+      validated.config,
+      baseParsed.ok ? baseParsed.parsed : {},
+    );
+    await writeConfigFile(restored as Record<string, unknown>);
 
     const sessionKey =
       typeof (params as { sessionKey?: unknown }).sessionKey === "string"
@@ -403,7 +441,7 @@ export const configHandlers: GatewayRequestHandlers = {
       {
         ok: true,
         path: CONFIG_PATH,
-        config: validated.config,
+        config: redactConfigSecrets(restored),
         restart,
         sentinel: {
           path: sentinelPath,

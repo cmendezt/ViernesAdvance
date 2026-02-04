@@ -24,10 +24,19 @@ export async function noteSecurityWarnings(cfg: OpenClawConfig) {
   const bindMode = bindModes.includes(gatewayBind as GatewayBindMode)
     ? (gatewayBind as GatewayBindMode)
     : undefined;
-  const resolvedBindHost = bindMode
-    ? await resolveGatewayBindHost(bindMode, customBindHost)
-    : "0.0.0.0";
-  const isExposed = !isLoopbackHost(resolvedBindHost);
+  let resolvedBindHost: string | null = null;
+  let bindResolveError: string | null = null;
+  if (!bindMode) {
+    bindResolveError = `invalid gateway.bind value: ${JSON.stringify(gatewayBind)}`;
+  } else {
+    try {
+      resolvedBindHost = await resolveGatewayBindHost(bindMode, customBindHost);
+    } catch (err) {
+      bindResolveError = String(err);
+    }
+  }
+
+  const isExposed = resolvedBindHost ? !isLoopbackHost(resolvedBindHost) : true;
 
   const resolvedAuth = resolveGatewayAuth({
     authConfig: cfg.gateway?.auth,
@@ -41,7 +50,15 @@ export async function noteSecurityWarnings(cfg: OpenClawConfig) {
   const hasSharedSecret =
     (resolvedAuth.mode === "token" && hasToken) ||
     (resolvedAuth.mode === "password" && hasPassword);
-  const bindDescriptor = `"${gatewayBind}" (${resolvedBindHost})`;
+  const bindDescriptor = `"${gatewayBind}" (${resolvedBindHost ?? "unresolved"})`;
+
+  if (bindResolveError) {
+    warnings.push(
+      `- WARNING: Unable to resolve gateway bind host for ${bindDescriptor}.`,
+      `  Details: ${bindResolveError}`,
+      `  Fix: ${formatCliCommand("openclaw config set gateway.bind loopback")}`,
+    );
+  }
 
   if (isExposed) {
     if (!hasSharedSecret) {

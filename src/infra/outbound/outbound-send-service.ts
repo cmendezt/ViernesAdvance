@@ -6,6 +6,7 @@ import type { OutboundSendDeps } from "./deliver.js";
 import type { MessagePollResult, MessageSendResult } from "./message.js";
 import { dispatchChannelMessageAction } from "../../channels/plugins/message-actions.js";
 import { appendAssistantMessageToSessionTranscript } from "../../config/sessions.js";
+import { getDefaultRedactPatterns, redactSensitiveText } from "../../logging/redact.js";
 import { sendMessage, sendPoll } from "./message.js";
 
 export type OutboundGatewayContext = {
@@ -81,6 +82,21 @@ export async function executeSendAction(params: {
   toolResult?: AgentToolResult<unknown>;
   sendResult?: MessageSendResult;
 }> {
+  const shouldRedactOutbound = process.env.OPENCLAW_OUTBOUND_REDACT_SECRETS !== "0";
+  const safeMessage =
+    shouldRedactOutbound && params.message
+      ? redactSensitiveText(params.message, { mode: "tools", patterns: getDefaultRedactPatterns() })
+      : params.message;
+  // Keep tool args in sync so plugin message-actions don't accidentally send raw secrets.
+  if (safeMessage !== params.message) {
+    if (typeof params.ctx.params.message === "string") {
+      params.ctx.params.message = safeMessage;
+    }
+    if (typeof params.ctx.params.content === "string") {
+      params.ctx.params.content = safeMessage;
+    }
+  }
+
   throwIfAborted(params.ctx.abortSignal);
   if (!params.ctx.dryRun) {
     const handled = await dispatchChannelMessageAction({
@@ -95,7 +111,7 @@ export async function executeSendAction(params: {
     });
     if (handled) {
       if (params.ctx.mirror) {
-        const mirrorText = params.ctx.mirror.text ?? params.message;
+        const mirrorText = params.ctx.mirror.text ?? safeMessage;
         const mirrorMediaUrls =
           params.ctx.mirror.mediaUrls ??
           params.mediaUrls ??
@@ -119,7 +135,7 @@ export async function executeSendAction(params: {
   const result: MessageSendResult = await sendMessage({
     cfg: params.ctx.cfg,
     to: params.to,
-    content: params.message,
+    content: safeMessage,
     mediaUrl: params.mediaUrl || undefined,
     mediaUrls: params.mediaUrls,
     channel: params.ctx.channel || undefined,

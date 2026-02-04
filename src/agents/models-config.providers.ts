@@ -159,6 +159,10 @@ function resolveApiKeyFromProfiles(params: {
       continue;
     }
     if (cred.type === "api_key") {
+      const keyEnv = cred.keyEnv?.trim();
+      if (keyEnv && process.env[keyEnv]?.trim()) {
+        return keyEnv;
+      }
       return cred.key;
     }
     if (cred.type === "token") {

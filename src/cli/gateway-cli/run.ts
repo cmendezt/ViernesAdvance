@@ -36,6 +36,8 @@ type GatewayRunOpts = {
   auth?: unknown;
   password?: unknown;
   tailscale?: unknown;
+  confirmNonloopbackBind?: boolean;
+  allowPublicFunnel?: boolean;
   tailscaleResetOnExit?: boolean;
   allowUnconfigured?: boolean;
   force?: boolean;
@@ -155,6 +157,8 @@ async function runGatewayCommand(opts: GatewayRunOpts) {
     defaultRuntime.exit(1);
     return;
   }
+  const allowPublicFunnel =
+    Boolean(opts.allowPublicFunnel) || process.env.OPENCLAW_ALLOW_PUBLIC_FUNNEL === "1";
   const passwordRaw = toOptionString(opts.password);
   const tokenRaw = toOptionString(opts.token);
 
@@ -185,6 +189,29 @@ async function runGatewayCommand(opts: GatewayRunOpts) {
       : null;
   if (!bind) {
     defaultRuntime.error('Invalid --bind (use "loopback", "lan", "tailnet", "auto", or "custom")');
+    defaultRuntime.exit(1);
+    return;
+  }
+  const confirmNonLoopbackBind =
+    Boolean(opts.confirmNonloopbackBind) || process.env.OPENCLAW_CONFIRM_NONLOOPBACK_BIND === "1";
+  const effectiveTailscaleMode = tailscaleMode ?? cfg.gateway?.tailscale?.mode ?? "off";
+  if (effectiveTailscaleMode === "funnel" && !allowPublicFunnel) {
+    defaultRuntime.error(
+      [
+        "Tailscale funnel is blocked by default (public exposure).",
+        "Re-run with --allow-public-funnel, or set OPENCLAW_ALLOW_PUBLIC_FUNNEL=1.",
+      ].join("\n"),
+    );
+    defaultRuntime.exit(1);
+    return;
+  }
+  if (bind !== "loopback" && !confirmNonLoopbackBind) {
+    defaultRuntime.error(
+      [
+        `Refusing to bind gateway to ${bind} without explicit confirmation.`,
+        "Re-run with --confirm-nonloopback-bind, or set OPENCLAW_CONFIRM_NONLOOPBACK_BIND=1.",
+      ].join("\n"),
+    );
     defaultRuntime.exit(1);
     return;
   }
@@ -263,6 +290,8 @@ async function runGatewayCommand(opts: GatewayRunOpts) {
       start: async () =>
         await startGatewayServer(port, {
           bind,
+          confirmNonLoopbackBind,
+          allowPublicFunnel,
           auth:
             authMode || passwordRaw || tokenRaw || authModeRaw
               ? {
@@ -322,6 +351,12 @@ export function addGatewayRunCommand(cmd: Command): Command {
     .option("--auth <mode>", 'Gateway auth mode ("token"|"password")')
     .option("--password <password>", "Password for auth mode=password")
     .option("--tailscale <mode>", 'Tailscale exposure mode ("off"|"serve"|"funnel")')
+    .option(
+      "--confirm-nonloopback-bind",
+      "Allow binding gateway to non-loopback addresses (lan/tailnet/custom)",
+      false,
+    )
+    .option("--allow-public-funnel", "Allow Tailscale funnel (public exposure)", false)
     .option(
       "--tailscale-reset-on-exit",
       "Reset Tailscale serve/funnel configuration on shutdown",

@@ -3,6 +3,7 @@ import type { PollInput } from "../../polls.js";
 import { getChannelPlugin, normalizeChannelId } from "../../channels/plugins/index.js";
 import { loadConfig } from "../../config/config.js";
 import { callGateway, randomIdempotencyKey } from "../../gateway/call.js";
+import { getDefaultRedactPatterns, redactSensitiveText } from "../../logging/redact.js";
 import { normalizePollInput } from "../../polls.js";
 import {
   GATEWAY_CLIENT_MODES,
@@ -108,6 +109,11 @@ function resolveGatewayOptions(opts?: MessageGatewayOptions) {
 
 export async function sendMessage(params: MessageSendParams): Promise<MessageSendResult> {
   const cfg = params.cfg ?? loadConfig();
+  const shouldRedactOutbound = process.env.OPENCLAW_OUTBOUND_REDACT_SECRETS !== "0";
+  const safeContent =
+    shouldRedactOutbound && params.content
+      ? redactSensitiveText(params.content, { mode: "tools", patterns: getDefaultRedactPatterns() })
+      : params.content;
   const channel = params.channel?.trim()
     ? normalizeChannelId(params.channel)
     : (await resolveMessageChannelSelection({ cfg })).channel;
@@ -121,7 +127,7 @@ export async function sendMessage(params: MessageSendParams): Promise<MessageSen
   const deliveryMode = plugin.outbound?.deliveryMode ?? "direct";
   const normalizedPayloads = normalizeReplyPayloadsForDelivery([
     {
-      text: params.content,
+      text: safeContent,
       mediaUrl: params.mediaUrl,
       mediaUrls: params.mediaUrls,
     },
@@ -172,7 +178,7 @@ export async function sendMessage(params: MessageSendParams): Promise<MessageSen
       mirror: params.mirror
         ? {
             ...params.mirror,
-            text: mirrorText || params.content,
+            text: mirrorText || safeContent,
             mediaUrls: mirrorMediaUrls.length ? mirrorMediaUrls : undefined,
           }
         : undefined,
@@ -195,7 +201,7 @@ export async function sendMessage(params: MessageSendParams): Promise<MessageSen
     method: "send",
     params: {
       to: params.to,
-      message: params.content,
+      message: safeContent,
       mediaUrl: params.mediaUrl,
       mediaUrls: mirrorMediaUrls.length ? mirrorMediaUrls : params.mediaUrls,
       gifPlayback: params.gifPlayback,

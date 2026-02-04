@@ -3254,14 +3254,14 @@ TLS：
 
 控制 LAN mDNS 发现广播（`_openclaw-gw._tcp`）。
 
-- `minimal`（默认）：从 TXT 记录中省略 `cliPath` + `sshPort`
+- `off`（默认）：完全禁用 mDNS 广播
+- `minimal`：从 TXT 记录中省略 `cliPath` + `sshPort`
 - `full`：在 TXT 记录中包含 `cliPath` + `sshPort`
-- `off`：完全禁用 mDNS 广播
 - 主机名：默认为 `openclaw`（通告 `openclaw.local`）。通过 `OPENCLAW_MDNS_HOSTNAME` 覆盖。
 
 ```json5
 {
-  discovery: { mdns: { mode: "minimal" } },
+  discovery: { mdns: { mode: "off" } },
 }
 ```
 

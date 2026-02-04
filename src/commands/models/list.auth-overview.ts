@@ -10,7 +10,6 @@ import {
 } from "../../agents/auth-profiles.js";
 import { getCustomProviderApiKey, resolveEnvApiKey } from "../../agents/model-auth.js";
 import { shortenHomePath } from "../../utils.js";
-import { maskApiKey } from "./list.format.js";
 
 export function resolveProviderAuthOverview(params: {
   provider: string;
@@ -40,10 +39,18 @@ export function resolveProviderAuthOverview(params: {
       return `${profileId}=missing`;
     }
     if (profile.type === "api_key") {
-      return withUnusableSuffix(`${profileId}=${maskApiKey(profile.key)}`, profileId);
+      const envVar = profile.keyEnv?.trim();
+      const configured = Boolean(envVar ? process.env[envVar]?.trim() : profile.key?.trim());
+      const origin = envVar ? `api-key:env:${envVar}` : "api-key:stored";
+      const value = configured ? origin : "api-key:missing";
+      return withUnusableSuffix(`${profileId}=${value}`, profileId);
     }
     if (profile.type === "token") {
-      return withUnusableSuffix(`${profileId}=token:${maskApiKey(profile.token)}`, profileId);
+      const configured = Boolean(profile.token?.trim());
+      return withUnusableSuffix(
+        `${profileId}=${configured ? "token" : "token:missing"}`,
+        profileId,
+      );
     }
     const display = resolveAuthProfileDisplayLabel({ cfg, store, profileId });
     const suffix =
@@ -74,11 +81,11 @@ export function resolveProviderAuthOverview(params: {
         envKey.source.includes("OAUTH_TOKEN") || envKey.source.toLowerCase().includes("oauth");
       return {
         kind: "env",
-        detail: isOAuthEnv ? "OAuth (env)" : maskApiKey(envKey.apiKey),
+        detail: isOAuthEnv ? "OAuth (env)" : "API key (env)",
       };
     }
     if (customKey) {
-      return { kind: "models.json", detail: maskApiKey(customKey) };
+      return { kind: "models.json", detail: "API key (models.json)" };
     }
     return { kind: "missing", detail: "missing" };
   })();
@@ -99,7 +106,7 @@ export function resolveProviderAuthOverview(params: {
             value:
               envKey.source.includes("OAUTH_TOKEN") || envKey.source.toLowerCase().includes("oauth")
                 ? "OAuth (env)"
-                : maskApiKey(envKey.apiKey),
+                : "API key (env)",
             source: envKey.source,
           },
         }
@@ -107,7 +114,7 @@ export function resolveProviderAuthOverview(params: {
     ...(customKey
       ? {
           modelsJson: {
-            value: maskApiKey(customKey),
+            value: "API key (models.json)",
             source: `models.json: ${shortenHomePath(params.modelsPath)}`,
           },
         }

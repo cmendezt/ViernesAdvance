@@ -24,6 +24,7 @@ import type {
   PresenceEntry,
   SessionsListResult,
   SkillStatusReport,
+  SecretsStatusSnapshot,
   StatusSummary,
 } from "./types";
 import type { ChatAttachment, ChatQueueItem, CronFormState } from "./ui-types";
@@ -146,6 +147,9 @@ export type AppViewState = {
   skillEdits: Record<string, string>;
   skillMessages: Record<string, SkillMessage>;
   skillsBusyKey: string | null;
+  secretsLoading: boolean;
+  secretsStatus: SecretsStatusSnapshot | null;
+  secretsError: string | null;
   debugLoading: boolean;
   debugStatus: StatusSummary | null;
   debugHealth: HealthSnapshot | null;

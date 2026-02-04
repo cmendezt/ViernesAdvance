@@ -407,7 +407,7 @@ const FIELD_HELP: Record<string, string> = {
   "agents.list[].identity.avatar":
     "Avatar image path (relative to the agent workspace only) or a remote URL/data URL.",
   "discovery.mdns.mode":
-    'mDNS broadcast mode ("minimal" default, "full" includes cliPath/sshPort, "off" disables mDNS).',
+    'mDNS broadcast mode ("off" default, "minimal" omits cliPath/sshPort, "full" includes cliPath/sshPort).',
   "gateway.auth.token":
     "Required by default for gateway access (unless using Tailscale Serve identity); required for non-loopback binds.",
   "gateway.auth.password": "Required for Tailscale funnel.",

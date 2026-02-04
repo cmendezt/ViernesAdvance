@@ -42,6 +42,7 @@ import { loadLogs } from "./controllers/logs";
 import { loadNodes } from "./controllers/nodes";
 import { loadPresence } from "./controllers/presence";
 import { deleteSession, loadSessions, patchSession } from "./controllers/sessions";
+import { loadSecretsStatus } from "./controllers/secrets";
 import {
   installSkill,
   loadSkills,
@@ -63,6 +64,7 @@ import { renderInstances } from "./views/instances";
 import { renderLogs } from "./views/logs";
 import { renderNodes } from "./views/nodes";
 import { renderOverview } from "./views/overview";
+import { renderSecurity } from "./views/security";
 import { renderSessions } from "./views/sessions";
 import { renderSkills } from "./views/skills";
 
@@ -692,6 +694,17 @@ export function renderApp(state: AppViewState) {
                 onSaveKey: (key) => saveSkillApiKey(state, key),
                 onInstall: (skillKey, name, installId) =>
                   installSkill(state, skillKey, name, installId),
+              })
+            : nothing
+        }
+
+        ${
+          state.tab === "security"
+            ? renderSecurity({
+                loading: state.secretsLoading,
+                status: state.secretsStatus,
+                error: state.secretsError,
+                onRefresh: () => loadSecretsStatus(state),
               })
             : nothing
         }

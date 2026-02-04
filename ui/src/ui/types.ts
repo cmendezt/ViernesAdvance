@@ -199,6 +199,31 @@ export type SignalProbe = {
   version?: string | null;
 };
 
+export type SecretsStatusSnapshot = {
+  authStore: {
+    path: string;
+    version: number;
+    profileCount: number;
+  };
+  envFile: {
+    path: string;
+    exists: boolean;
+    modeOctal?: string;
+    ok?: boolean;
+  };
+  summary: {
+    storedApiKeys: number;
+  };
+  profiles: Array<{
+    profileId: string;
+    provider: string;
+    type: "api_key" | "token" | "oauth";
+    status: "configured" | "missing" | "expired";
+    source?: "env" | "stored";
+    envVar?: string;
+  }>;
+};
+
 export type SignalStatus = {
   configured: boolean;
   baseUrl: string;

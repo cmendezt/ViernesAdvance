@@ -57,8 +57,15 @@ function resolveZaiApiKey(): string | undefined {
   ].find((id) => store.profiles[id]?.type === "api_key");
   if (apiProfile) {
     const cred = store.profiles[apiProfile];
-    if (cred?.type === "api_key" && cred.key?.trim()) {
-      return cred.key.trim();
+    if (cred?.type === "api_key") {
+      const keyEnv = cred.keyEnv?.trim();
+      const fromEnv = keyEnv ? process.env[keyEnv]?.trim() : undefined;
+      if (fromEnv) {
+        return fromEnv;
+      }
+      if (cred.key?.trim()) {
+        return cred.key.trim();
+      }
     }
   }
 
@@ -104,8 +111,15 @@ function resolveMinimaxApiKey(): string | undefined {
     return undefined;
   }
   const cred = store.profiles[apiProfile];
-  if (cred?.type === "api_key" && cred.key?.trim()) {
-    return cred.key.trim();
+  if (cred?.type === "api_key") {
+    const keyEnv = cred.keyEnv?.trim();
+    const fromEnv = keyEnv ? process.env[keyEnv]?.trim() : undefined;
+    if (fromEnv) {
+      return fromEnv;
+    }
+    if (cred.key?.trim()) {
+      return cred.key.trim();
+    }
   }
   if (cred?.type === "token" && cred.token?.trim()) {
     return cred.token.trim();
@@ -139,8 +153,15 @@ function resolveXiaomiApiKey(): string | undefined {
     return undefined;
   }
   const cred = store.profiles[apiProfile];
-  if (cred?.type === "api_key" && cred.key?.trim()) {
-    return cred.key.trim();
+  if (cred?.type === "api_key") {
+    const keyEnv = cred.keyEnv?.trim();
+    const fromEnv = keyEnv ? process.env[keyEnv]?.trim() : undefined;
+    if (fromEnv) {
+      return fromEnv;
+    }
+    if (cred.key?.trim()) {
+      return cred.key.trim();
+    }
   }
   if (cred?.type === "token" && cred.token?.trim()) {
     return cred.token.trim();

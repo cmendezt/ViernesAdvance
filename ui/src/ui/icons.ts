@@ -58,6 +58,13 @@ export const icons = {
       <circle cx="12" cy="12" r="3" />
     </svg>
   `,
+  shield: html`
+    <svg viewBox="0 0 24 24">
+      <path
+        d="M12 2 20 6v7c0 5-3.5 9.5-8 10-4.5-.5-8-5-8-10V6l8-4z"
+      />
+    </svg>
+  `,
   bug: html`
     <svg viewBox="0 0 24 24">
       <path d="m8 2 1.88 1.88" />

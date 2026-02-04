@@ -145,6 +145,14 @@ const entries: SubCliEntry[] = [
     },
   },
   {
+    name: "network",
+    description: "Network exposure checks",
+    register: async (program) => {
+      const mod = await import("../network-cli.js");
+      mod.registerNetworkCli(program);
+    },
+  },
+  {
     name: "docs",
     description: "Docs helpers",
     register: async (program) => {
@@ -213,6 +221,14 @@ const entries: SubCliEntry[] = [
     register: async (program) => {
       const mod = await import("../security-cli.js");
       mod.registerSecurityCli(program);
+    },
+  },
+  {
+    name: "secrets",
+    description: "Secrets tools",
+    register: async (program) => {
+      const mod = await import("../secrets-cli.js");
+      mod.registerSecretsCli(program);
     },
   },
   {

@@ -108,6 +108,16 @@ export type GatewayServerOptions = {
    */
   host?: string;
   /**
+   * Safety latch: binding to non-loopback interfaces is blocked unless explicitly confirmed.
+   * Can also be enabled via OPENCLAW_CONFIRM_NONLOOPBACK_BIND=1.
+   */
+  confirmNonLoopbackBind?: boolean;
+  /**
+   * Safety latch: Tailscale funnel (public exposure) is blocked unless explicitly allowed.
+   * Can also be enabled via OPENCLAW_ALLOW_PUBLIC_FUNNEL=1.
+   */
+  allowPublicFunnel?: boolean;
+  /**
    * If false, do not serve the browser Control UI.
    * Default: config `gateway.controlUi.enabled` (or true when absent).
    */
@@ -240,6 +250,8 @@ export async function startGatewayServer(
     port,
     bind: opts.bind,
     host: opts.host,
+    confirmNonLoopbackBind: opts.confirmNonLoopbackBind,
+    allowPublicFunnel: opts.allowPublicFunnel,
     controlUiEnabled: opts.controlUiEnabled,
     openAiChatCompletionsEnabled: opts.openAiChatCompletionsEnabled,
     openResponsesEnabled: opts.openResponsesEnabled,

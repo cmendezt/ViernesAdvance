@@ -7,7 +7,7 @@ export const TAB_GROUPS = [
     tabs: ["overview", "channels", "instances", "sessions", "cron"],
   },
   { label: "Agent", tabs: ["agents", "skills", "nodes"] },
-  { label: "Settings", tabs: ["config", "debug", "logs"] },
+  { label: "Settings", tabs: ["security", "config", "debug", "logs"] },
 ] as const;
 
 export type Tab =
@@ -20,6 +20,7 @@ export type Tab =
   | "skills"
   | "nodes"
   | "chat"
+  | "security"
   | "config"
   | "debug"
   | "logs";
@@ -34,6 +35,7 @@ const TAB_PATHS: Record<Tab, string> = {
   skills: "/skills",
   nodes: "/nodes",
   chat: "/chat",
+  security: "/security",
   config: "/config",
   debug: "/debug",
   logs: "/logs",
@@ -126,6 +128,8 @@ export function iconForTab(tab: Tab): IconName {
       return "folder";
     case "chat":
       return "messageSquare";
+    case "security":
+      return "shield";
     case "overview":
       return "barChart";
     case "channels":
@@ -171,6 +175,8 @@ export function titleForTab(tab: Tab) {
       return "Nodes";
     case "chat":
       return "Chat";
+    case "security":
+      return "Security";
     case "config":
       return "Config";
     case "debug":
@@ -202,6 +208,8 @@ export function subtitleForTab(tab: Tab) {
       return "Paired devices, capabilities, and command exposure.";
     case "chat":
       return "Direct gateway chat session for quick interventions.";
+    case "security":
+      return "Secrets status and common safety checks.";
     case "config":
       return "Edit ~/.openclaw/openclaw.json safely.";
     case "debug":

@@ -32,17 +32,6 @@ import { buildStatusMessage } from "../status.js";
 import { getFollowupQueueDepth, resolveQueueSettings } from "./queue.js";
 import { resolveSubagentLabel } from "./subagents-utils.js";
 
-function formatApiKeySnippet(apiKey: string): string {
-  const compact = apiKey.replace(/\s+/g, "");
-  if (!compact) {
-    return "unknown";
-  }
-  const edge = compact.length >= 12 ? 6 : 4;
-  const head = compact.slice(0, edge);
-  const tail = compact.slice(-edge);
-  return `${head}…${tail}`;
-}
-
 function resolveModelAuthLabel(
   provider?: string,
   cfg?: OpenClawConfig,
@@ -77,11 +66,30 @@ function resolveModelAuthLabel(
       return `oauth${label ? ` (${label})` : ""}`;
     }
     if (profile.type === "token") {
-      const snippet = formatApiKeySnippet(profile.token);
-      return `token ${snippet}${label ? ` (${label})` : ""}`;
+      const token = profile.token?.trim();
+      if (!token) {
+        return `token (missing)${label ? ` (${label})` : ""}`;
+      }
+      if (
+        typeof profile.expires === "number" &&
+        Number.isFinite(profile.expires) &&
+        profile.expires > 0 &&
+        Date.now() >= profile.expires
+      ) {
+        return `token (expired)${label ? ` (${label})` : ""}`;
+      }
+      return `token (configured)${label ? ` (${label})` : ""}`;
     }
-    const snippet = formatApiKeySnippet(profile.key);
-    return `api-key ${snippet}${label ? ` (${label})` : ""}`;
+    const envName = (profile as { keyEnv?: string }).keyEnv?.trim();
+    if (envName) {
+      const missing = !process.env[envName]?.trim();
+      return `api-key env:${envName}${missing ? " (missing)" : ""}${label ? ` (${label})` : ""}`;
+    }
+    const key = (profile as { key?: string }).key?.trim();
+    if (key) {
+      return `api-key (stored)${label ? ` (${label})` : ""}`;
+    }
+    return `api-key (missing)${label ? ` (${label})` : ""}`;
   }
 
   const envKey = resolveEnvApiKey(providerKey);
@@ -89,12 +97,12 @@ function resolveModelAuthLabel(
     if (envKey.source.includes("OAUTH_TOKEN")) {
       return `oauth (${envKey.source})`;
     }
-    return `api-key ${formatApiKeySnippet(envKey.apiKey)} (${envKey.source})`;
+    return `api-key (${envKey.source})`;
   }
 
   const customKey = getCustomProviderApiKey(cfg, providerKey);
   if (customKey) {
-    return `api-key ${formatApiKeySnippet(customKey)} (models.json)`;
+    return "api-key (models.json)";
   }
 
   return "unknown";
